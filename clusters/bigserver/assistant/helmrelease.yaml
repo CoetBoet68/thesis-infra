@@ -15,7 +15,7 @@ spec:
 
   values:
     image:
-      repository: ghcr.io/CoetBoet68/assistant-app
+      repository: ghcr.io/coetboet68/assistant-app
       tag: main
       pullPolicy: IfNotPresent
       pullSecret: ""
