@@ -17,5 +17,5 @@ spec:
     image:
       repository: ghcr.io/coetboet68/assistant-app
       tag: main
-      pullPolicy: IfNotPresent
+      pullPolicy: Always
       pullSecret: ghcr-cred 
