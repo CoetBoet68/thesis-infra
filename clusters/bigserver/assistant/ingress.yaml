@@ -1,0 +1,15 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: assistant-app
+  namespace: assistant
+spec:
+  entryPoints: [websecure]
+  routes:
+    - match: Host(`it-assistant.site`) || Host(`www.it-assistant.site`)
+      kind: Rule
+      services:
+        - name: assistant-app
+          port: 80
+  tls:
+    certResolver: le
