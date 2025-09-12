@@ -8,8 +8,3 @@ image:
 
 service:
   port: 80
-
-ingressRoute:
-  enabled: true
-  tls:
-    certResolver: le

@@ -1,4 +1,3 @@
-{{- if .Values.ingressRoute.enabled }}
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
@@ -21,5 +20,4 @@ spec:
         - name: {{ .Values.nameOverride }}
           port: {{ .Values.service.port }}
   tls:
-    certResolver: {{ .Values.ingressRoute.tls.certResolver }}
-{{- end }}
+    certResolver: le

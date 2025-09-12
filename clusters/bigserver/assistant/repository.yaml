@@ -1,0 +1,10 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: assistant
+  namespace: assistant
+spec:
+  interval: 1m
+  url: https://github.com/CoetBoet68/thesis-infra
+  ref:
+    branch: main
