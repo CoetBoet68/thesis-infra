@@ -8,6 +8,7 @@ metadata:
     {{ $k }}: "{{ $v }}"
 {{- end }}
 spec:
+  ingressClassName: traefik-traefik
   rules:
     - host: {{ .Values.ingress.host }}
       http:
