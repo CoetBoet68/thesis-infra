@@ -47,7 +47,7 @@ spec:
       general: { level: INFO }
       access: { enabled: true }
     additionalArguments:
-      - "--certificatesresolvers.le.acme.email=you@example.com"
+      - "--certificatesresolvers.le.acme.email=johannescoetsee01@gmail.com"
       - "--certificatesresolvers.le.acme.storage=/data/acme.json"
       - "--certificatesresolvers.le.acme.tlschallenge=true"
       - "--entrypoints.web.http.redirections.entrypoint.to=websecure"
