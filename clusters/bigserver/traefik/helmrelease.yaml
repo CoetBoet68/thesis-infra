@@ -21,11 +21,13 @@ spec:
       type: LoadBalancer
     ports:
       web:
-        expose: true
+        expose:
+          default: true
         exposedPort: 80
         redirectTo: websecure
       websecure:
-        expose: true
+        expose:
+          default: true
         exposedPort: 443
         tls:
           enabled: true
