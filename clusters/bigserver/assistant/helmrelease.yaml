@@ -19,6 +19,3 @@ spec:
       tag: main
       pullPolicy: IfNotPresent
       pullSecret: ""
-    ingress:
-      enabled: true
-      host: it-assistant.site
