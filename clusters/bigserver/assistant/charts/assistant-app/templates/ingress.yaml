@@ -8,7 +8,6 @@ metadata:
     {{ $k }}: "{{ $v }}"
 {{- end }}
 spec:
-  ingressClassName: {{ .Values.ingress.className }}
   rules:
     - host: {{ .Values.ingress.host }}
       http:
