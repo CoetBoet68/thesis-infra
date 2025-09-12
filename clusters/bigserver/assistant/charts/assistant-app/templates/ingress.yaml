@@ -1,24 +1,24 @@
-{{- if .Values.ingress.enabled }}
-apiVersion: networking.k8s.io/v1
-kind: Ingress
+{{- if .Values.ingressRoute.enabled }}
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
 metadata:
   name: {{ .Values.nameOverride }}
-  annotations:
-{{- range $k, $v := .Values.ingress.annotations }}
-    {{ $k }}: "{{ $v }}"
-{{- end }}
+  labels:
+    app.kubernetes.io/name: {{ .Values.nameOverride }}
 spec:
-  ingressClassName: traefik-traefik
-  rules:
-    - host: {{ .Values.ingress.host }}
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: {{ .Values.nameOverride }}
-                port: { number: {{ .Values.service.port }} }
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`it-assistant.site`)
+      kind: Rule
+      services:
+        - name: {{ .Values.nameOverride }}
+          port: {{ .Values.service.port }}
+    - match: Host(`www.it-assistant.site`)
+      kind: Rule
+      services:
+        - name: {{ .Values.nameOverride }}
+          port: {{ .Values.service.port }}
   tls:
-    - hosts: [ {{ .Values.ingress.host }} ]
+    certResolver: {{ .Values.ingressRoute.tls.certResolver }}
 {{- end }}

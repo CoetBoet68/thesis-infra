@@ -9,10 +9,7 @@ image:
 service:
   port: 80
 
-ingress:
+ingressRoute:
   enabled: true
-  host: it-assistant.site
-  annotations:
-    traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
-    traefik.ingress.kubernetes.io/router.tls: "true"
-    traefik.ingress.kubernetes.io/router.tls.certresolver: le
+  tls:
+    certResolver: le
