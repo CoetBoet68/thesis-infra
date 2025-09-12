@@ -1,0 +1,5 @@
+apiVersion: v2
+name: assistant-app
+description: SPA served by Nginx (container exposes :80)
+type: application
+version: 0.1.0

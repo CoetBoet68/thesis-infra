@@ -1,0 +1,45 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: traefik
+  namespace: traefik
+spec:
+  interval: 10m
+  chart:
+    spec:
+      chart: traefik
+      version: '>=26.0.0'
+      sourceRef:
+        kind: HelmRepository
+        name: traefik
+        namespace: traefik
+  install:
+    createNamespace: false
+  targetNamespace: traefik
+  values:
+    service:
+      type: LoadBalancer
+    ports:
+      web:
+        expose: true
+        exposedPort: 80
+        redirectTo: websecure
+      websecure:
+        expose: true
+        exposedPort: 443
+        tls:
+          enabled: true
+    persistence:
+      enabled: true
+      size: 1Gi
+      path: /data
+    ingressClass:
+      enabled: true
+      isDefaultClass: true
+    logs:
+      general: { level: INFO }
+      access: { enabled: true }
+    additionalArguments:
+      - "--certificatesresolvers.le.acme.email=you@example.com"
+      - "--certificatesresolvers.le.acme.storage=/data/acme.json"
+      - "--certificatesresolvers.le.acme.httpchallenge.entrypoint=web"

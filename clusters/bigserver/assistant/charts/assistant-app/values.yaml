@@ -1,0 +1,19 @@
+nameOverride: assistant-app
+
+image:
+  repository: ghcr.io/CoetBoet68/assistant-app
+  tag: main
+  pullPolicy: IfNotPresent
+  pullSecret: ""
+
+service:
+  port: 80
+
+ingress:
+  enabled: true
+  host: chat.example.com
+  className: traefik
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    traefik.ingress.kubernetes.io/router.tls.certresolver: le
