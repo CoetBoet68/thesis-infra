@@ -12,4 +12,4 @@ spec:
         - name: assistant-app
           port: 80
   tls:
-    certResolver: le
+    secretName: it-assistant-tls
