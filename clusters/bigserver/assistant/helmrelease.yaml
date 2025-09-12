@@ -15,7 +15,7 @@ spec:
   values:
     image:
       repository: ghcr.io/CoetBoet68/assistant-app
-      tag: main # {"$imagepolicy": "assistant:assistant-app:tag"}
+      tag: main
       pullPolicy: IfNotPresent
       pullSecret: ""
     ingress:
