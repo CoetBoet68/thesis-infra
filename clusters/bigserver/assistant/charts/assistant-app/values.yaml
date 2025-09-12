@@ -1,7 +1,7 @@
 nameOverride: assistant-app
 
 image:
-  repository: ghcr.io/CoetBoet68/assistant-app
+  repository: ghcr.io/coetboet68/assistant-app
   tag: main
   pullPolicy: IfNotPresent
   pullSecret: ""
@@ -11,7 +11,7 @@ service:
 
 ingress:
   enabled: true
-  host: chat.example.com
+  host: it-assistant.site
   className: traefik
   annotations:
     traefik.ingress.kubernetes.io/router.entrypoints: websecure

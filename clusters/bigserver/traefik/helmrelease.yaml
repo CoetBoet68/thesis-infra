@@ -24,7 +24,12 @@ spec:
         expose:
           default: true
         exposedPort: 80
-        redirectTo: websecure
+        http:
+          redirections:
+            entryPoint:
+              to: websecure
+              scheme: https
+              permanent: true
       websecure:
         expose:
           default: true
