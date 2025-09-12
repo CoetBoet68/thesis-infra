@@ -21,6 +21,7 @@ spec:
       type: LoadBalancer
     ports:
       web:
+        port: 80
         expose:
           default: true
         exposedPort: 80
@@ -31,6 +32,7 @@ spec:
               scheme: https
               permanent: true
       websecure:
+        port: 443
         expose:
           default: true
         exposedPort: 443
