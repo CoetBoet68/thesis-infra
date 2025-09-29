@@ -20,6 +20,12 @@ spec:
     service:
       type: LoadBalancer
     ports:
+      pgsql:
+        port: 5432
+        expose:
+          default: true
+        exposedPort: 5432
+        protocol: TCP
       web:
         port: 80
         expose:
@@ -55,6 +61,7 @@ spec:
     additionalArguments:
       - "--entrypoints.web.address=:80"
       - "--entrypoints.websecure.address=:443"
+      - "--entrypoints.pgsql.address=:5432"
       - "--entrypoints.web.http.redirections.entrypoint.to=websecure"
       - "--entrypoints.web.http.redirections.entrypoint.scheme=https"
       - "--entrypoints.web.http.redirections.entrypoint.permanent=true"
