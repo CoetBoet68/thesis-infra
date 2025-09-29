@@ -8,6 +8,9 @@ spec:
   routes:
     - match: Host(`it-assistant.site`) || Host(`www.it-assistant.site`)
       kind: Rule
+      middlewares:
+        - name: allow-devs
+          namespace: traefik
       services:
         - name: assistant-app
           port: 80
