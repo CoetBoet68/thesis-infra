@@ -4,6 +4,8 @@ metadata:
   name: allow-devs
   namespace: traefik
 spec:
-  ipWhiteList:
+  IPAllowList:
     sourceRange:
       - "78.58.110.230/32"
+    ipStrategy:
+      useXForwardedFor: true
