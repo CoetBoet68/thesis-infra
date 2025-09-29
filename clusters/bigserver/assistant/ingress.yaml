@@ -4,7 +4,7 @@ metadata:
   name: assistant-app
   namespace: assistant
 spec:
-  entryPoints: [web,websecure]
+  entryPoints: [web]
   routes:
     - match: Host(`it-assistant.site`) || Host(`www.it-assistant.site`)
       kind: Rule
