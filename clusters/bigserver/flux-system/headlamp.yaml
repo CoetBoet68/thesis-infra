@@ -29,6 +29,14 @@ spec:
       targetPort: 4466
     ingress:
       enabled: false
+    rbac:
+      create: true
+    serviceAccount:
+      create: true
+      name: headlamp
+    backend:
+      extraArgs:
+        - "-in-cluster"
     resources:
       requests: { cpu: 50m, memory: 128Mi }
       limits:   
