@@ -1,12 +1,13 @@
 apiVersion: traefik.io/v1alpha1
-kind: IngressRouteTCP
+kind: IngressRoute
 metadata:
-  name: postgres-tcp
+  name: pgadmin
   namespace: postgres
 spec:
-  entryPoints: [pgsql]
+  entryPoints: [websecure]
   routes:
-    - match: HostSNI(`*`)
+    - match: Host(`pgadmin.it-assistant.site`)
+      kind: Rule
       services:
-        - name: postgres
-          port: 5432
+        - name: pgadmin
+          port: 80
