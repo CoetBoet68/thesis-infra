@@ -11,5 +11,3 @@ spec:
       services:
         - name: assistant-app
           port: 80
-  tls:
-    secretName: it-assistant-tls
