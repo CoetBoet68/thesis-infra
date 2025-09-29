@@ -4,4 +4,3 @@ resources:
   - ./flux-system
   - ./traefik
   - ./assistant
-  - ./cert-manager
