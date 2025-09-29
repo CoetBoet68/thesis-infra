@@ -4,7 +4,7 @@ metadata:
   name: pgadmin
   namespace: postgres
 spec:
-  entryPoints: [websecure]
+  entryPoints: [web]
   routes:
     - match: Host(`pgadmin.it-assistant.site`)
       kind: Rule
