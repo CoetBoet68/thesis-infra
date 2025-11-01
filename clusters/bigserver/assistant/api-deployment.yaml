@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: thesis-api
+  namespace: assistant
+  labels:
+    app: thesis-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: thesis-api
+  template:
+    metadata:
+      labels:
+        app: thesis-api
+    spec:
+      imagePullSecrets:
+        - name: ghcr-cred
+      containers:
+        - name: api
+          image: ghcr.io/coetboet68/thesis-api:main
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8000
+              name: http
+          envFrom:
+            - secretRef:
+                name: thesis-api-env
+            - secretRef:
+                name: thesis-api-google
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            timeoutSeconds: 2
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi

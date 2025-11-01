@@ -3,5 +3,7 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - helmrelease.yaml
+  - api-deployment.yaml
+  - api-service.yaml
   - ingress.yaml
   - cloudflared.yaml
