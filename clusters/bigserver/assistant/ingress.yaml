@@ -51,8 +51,8 @@ spec:
   entryPoints:
     - web
   routes:
-    - match: Host(`bert.it-assistant.site`) || Host(`www.bert.it-assistant.site`)
+    - match: Host(`mapper.it-assistant.site`) || Host(`www.mapper.it-assistant.site`)
       kind: Rule
       services:
-        - name: thesis-bert
+        - name: thesis-mapper
           port: 80
