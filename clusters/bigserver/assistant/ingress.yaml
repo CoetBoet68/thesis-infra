@@ -41,3 +41,18 @@ spec:
       services:
         - name: thesis-bert
           port: 80
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: thesis-mapper
+  namespace: assistant
+spec:
+  entryPoints:
+    - web
+  routes:
+    - match: Host(`bert.it-assistant.site`) || Host(`www.bert.it-assistant.site`)
+      kind: Rule
+      services:
+        - name: thesis-bert
+          port: 80
