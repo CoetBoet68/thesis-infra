@@ -18,7 +18,7 @@ spec:
       imagePullSecrets:
         - name: ghcr-cred
       containers:
-        - name: api
+        - name: streamlit-app
           image: ghcr.io/coetboet68/assistant-app:main
           imagePullPolicy: Always
           ports:
@@ -30,11 +30,10 @@ spec:
               value: "http://thesis-bert.assistant.svc.cluster.local"
 
             - name: MAPPER_BASE_URL
-              value: "http://thesis-mapper.assistant.svc.cluster.local
+              value: "http://thesis-mapper.assistant.svc.cluster.local"
 
             - name: API_BASE_URL
               value: "http://thesis-api.assistant.svc.cluster.local"
-
 
             - name: JIRA_PROJECT_KEY
               value: "CPG"
