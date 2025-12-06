@@ -1,0 +1,79 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: assistant
+  namespace: assistant
+  labels:
+    app: assistant-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: assistant-app
+  template:
+    metadata:
+      labels:
+        app: assistant-app
+    spec:
+      imagePullSecrets:
+        - name: ghcr-cred
+      containers:
+        - name: api
+          image: ghcr.io/coetboet68/assistant-app:main
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8501
+              name: http
+          
+          env:
+            - name: BERT_BASE_URL
+              value: "http://thesis-bert.assistant.svc.cluster.local"
+
+            - name: MAPPER_BASE_URL
+              value: "http://thesis-mapper.assistant.svc.cluster.local
+
+            - name: API_BASE_URL
+              value: "http://thesis-api.assistant.svc.cluster.local"
+
+
+            - name: JIRA_PROJECT_KEY
+              value: "CPG"
+            - name: GITHUB_OWNER
+              value: "coetboet68"
+            - name: GCAL_CALENDAR_ID
+              value: "8e988e3ae4fe5d1445c9286843c80e7ad779b7184dee5b0b95db7994178d4d85@group.calendar.google.com"
+
+            - name: REQUEST_TIMEOUT_SECONDS
+              value: "20"
+
+            - name: API_BASIC_USER
+              valueFrom:
+                secretKeyRef:
+                  name: assistant-app-secret
+                  key: API_BASIC_USER
+
+            - name: API_BASIC_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: assistant-app-secret
+                  key: API_BASIC_PASSWORD
+
+            - name: BERT_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: assistant-app-secret
+                  key: BERT_API_TOKEN
+
+            - name: MAPPER_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: assistant-app-secret
+                  key: MAPPER_API_TOKEN
+
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
