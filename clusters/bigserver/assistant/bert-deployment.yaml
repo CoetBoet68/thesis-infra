@@ -41,7 +41,7 @@ spec:
 
           env:
             - name: BERT_MODEL_RUN_NAME
-              value: "medium_20251129_124159"
+              value: "medium_20251207_141704"
 
             - name: MODEL_CACHE_DIR
               value: "/cache"

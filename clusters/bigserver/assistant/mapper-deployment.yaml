@@ -41,7 +41,7 @@ spec:
 
           env:
             - name: MAPPER_MODEL_RUN_NAME
-              value: "flan-t5-base_20251205_172806"
+              value: "flan-t5-base_20251207_124446"
 
             - name: MODEL_CACHE_DIR
               value: "/cache"
