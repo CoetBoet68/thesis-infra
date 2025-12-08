@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: thesis-llm
+  namespace: assistant
+  labels:
+    app: thesis-llm
+spec:
+  type: ClusterIP
+  selector:
+    app: thesis-llm
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
