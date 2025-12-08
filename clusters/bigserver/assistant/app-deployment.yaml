@@ -35,6 +35,12 @@ spec:
             - name: API_BASE_URL
               value: "http://thesis-api.assistant.svc.cluster.local"
 
+            - name: LLM_BASE_URL
+              value: "http://thesis-llm.assistant.svc.cluster.local"
+
+            - name: HISTORY_BASE_URL
+              value: "http://thesis-history.assistant.svc.cluster.local"
+
             - name: JIRA_PROJECT_KEY
               value: "CPG"
             - name: GITHUB_OWNER
@@ -57,6 +63,18 @@ spec:
                   name: assistant-app-secret
                   key: API_BASIC_PASSWORD
 
+            - name: HISTORY_BASIC_USER
+              valueFrom:
+                secretKeyRef:
+                  name: assistant-app-secret
+                  key: HISTORY_BASIC_USER
+
+            - name: HISTORY_BASIC_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: assistant-app-secret
+                  key: HISTORY_BASIC_PASSWORD
+
             - name: BERT_API_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -68,6 +86,12 @@ spec:
                 secretKeyRef:
                   name: assistant-app-secret
                   key: MAPPER_API_TOKEN
+
+            - name: LLM_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: assistant-app-secret
+                  key: LLM_API_TOKEN
 
           resources:
             requests:
