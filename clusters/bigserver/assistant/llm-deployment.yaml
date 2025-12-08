@@ -53,11 +53,11 @@ spec:
             - name: LLM_HF_FILENAME
               value: "qwen2.5-1.5b-instruct-q4_0.gguf"
             - name: LLM_CONTEXT_LENGTH
-              value: 2048
+              value: "2048"
             - name: LLM_MAX_TOKENS
-              value: 128
+              value: "128"
             - name: LLM_TEMPERATURE
-              value: 0.3
+              value: "0.3"
             - name: API_KEY
               valueFrom:
                 secretKeyRef:
