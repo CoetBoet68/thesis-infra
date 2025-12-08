@@ -8,7 +8,7 @@ resources:
   - api-service.yaml
   - bert-deployment.yaml
   - bert-service.yaml
-  - hitory-deployment.yaml
+  - history-deployment.yaml
   - history-service.yaml
   - llm-deployment.yaml
   - llm-service.yaml
