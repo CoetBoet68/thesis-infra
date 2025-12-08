@@ -8,6 +8,8 @@ resources:
   - api-service.yaml
   - bert-deployment.yaml
   - bert-service.yaml
+  - llm-deployment.yaml
+  - llm-service.yaml
   - mapper-deployment.yaml
   - mapper-service.yaml
   - ingress.yaml
