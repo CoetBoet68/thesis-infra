@@ -44,12 +44,12 @@ spec:
                 secretKeyRef:
                   name: thesis-history-env
                   key: DB_PASSWORD
-            - name: API_BASIC_USER
+            - name: BASIC_AUTH_USER
               valueFrom:
                 secretKeyRef:
                   name: thesis-history-env
                   key: API_BASIC_USER
-            - name: API_BASIC_PASSWORD
+            - name: BASIC_AUTH_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: thesis-history-env
