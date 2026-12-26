@@ -15,12 +15,33 @@ spec:
       labels:
         app: assistant-app
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - name: api-tls
+          secret:
+            secretName: assistant-api-client-tls
+            defaultMode: 0440
       imagePullSecrets:
         - name: ghcr-cred
       containers:
         - name: streamlit-app
           image: ghcr.io/coetboet68/assistant-app:main
           imagePullPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: api-tls
+              readOnly: true
+              mountPath: /run/assistant-api-tls
           ports:
             - containerPort: 8501
               name: http
@@ -44,20 +65,13 @@ spec:
               value: "http://thesis-mapper.assistant.svc.cluster.local"
 
             - name: API_BASE_URL
-              value: "http://thesis-api.assistant.svc.cluster.local"
+              value: "https://thesis-api.assistant.svc.cluster.local"
 
             - name: LLM_BASE_URL
               value: "http://thesis-llm.assistant.svc.cluster.local"
 
             - name: HISTORY_BASE_URL
               value: "http://thesis-history.assistant.svc.cluster.local"
-
-            - name: JIRA_PROJECT_KEY
-              value: "KAN"
-            - name: GITHUB_OWNER
-              value: "coetboet68"
-            - name: GCAL_CALENDAR_ID
-              value: "8e988e3ae4fe5d1445c9286843c80e7ad779b7184dee5b0b95db7994178d4d85@group.calendar.google.com"
 
             - name: REQUEST_TIMEOUT_SECONDS
               value: "20"

@@ -1,0 +1,17 @@
+[Unit]
+Description=Renew IT Assistant provider API certificates
+After=k3s.service
+Requires=k3s.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I -B /usr/local/lib/thesis/renew.py
+UMask=0077
+StateDirectory=thesis-api-tls
+StateDirectoryMode=0700
+RuntimeDirectory=thesis-api-tls
+Environment=HOME=/run/thesis-api-tls
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true

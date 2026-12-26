@@ -1,0 +1,69 @@
+import datetime as dt
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import renew as r
+
+
+class Rotation(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.path = Path(self.dir.name) / "issuer.pem"
+        self.now = dt.datetime.now(dt.timezone.utc)
+        self.ca = r.load_ca(self.path, self.now, True)
+        mocked = patch.object(r, "kubectl")
+        self.addCleanup(mocked.stop)
+        self.k = mocked.start()
+
+    def test_renewal_window_and_stable_trust(self):
+        for name, usage in [(r.CLIENT, r.Usage.CLIENT_AUTH), (r.SERVER, r.Usage.SERVER_AUTH)]:
+            leaf = r.reconcile(name, None, self.ca, self.now)
+            secret = self.k.call_args.kwargs["body"]
+            self.assertEqual(self.k.call_args.args[0], "create")
+            self.assertEqual(list(leaf.extensions.get_extension_for_class(r.x509.ExtendedKeyUsage).value), [usage])
+            self.assertFalse(leaf.extensions.get_extension_for_class(r.x509.BasicConstraints).value.ca)
+            self.assertNotEqual(r.base64.b64decode(secret["data"]["tls.key"]), r.key_bytes(self.ca[1]))
+            secret["metadata"]["resourceVersion"] = "15"
+            self.k.reset_mock()
+            ca = r.load_ca(self.path, self.now, False)
+            self.assertEqual(r.reconcile(name, secret, ca, self.now + 59*r.DAY), leaf)
+            self.k.assert_not_called()
+            replacement = r.reconcile(name, secret, ca, self.now + 61*r.DAY)
+            self.assertNotEqual(replacement.serial_number, leaf.serial_number)
+            replacement.verify_directly_issued_by(ca[0])
+            self.assertEqual(self.k.call_args.args[0], "replace")
+            self.assertEqual(self.k.call_args.kwargs["body"]["metadata"]["resourceVersion"], "15")
+
+    def test_no_silent_replacement(self):
+        with self.assertRaises(RuntimeError):
+            r.load_ca(self.path.parent / "missing", self.now, False)
+        with self.assertRaises(RuntimeError):
+            r.reconcile(r.CLIENT, {"metadata": {}}, self.ca, self.now)
+        r.reconcile(r.CLIENT, None, self.ca, self.now)
+        secret = self.k.call_args.kwargs["body"]
+        with self.assertRaises(RuntimeError):
+            r.reconcile(r.SERVER, secret, self.ca, self.now)
+        with self.assertRaises(RuntimeError):
+            r.reconcile(r.CLIENT, secret, r.certificate("other", self.now), self.now)
+        self.path.chmod(0o644)
+        with self.assertRaises(RuntimeError):
+            r.load_ca(self.path, self.now, False)
+
+    def test_restart_once_after_a_server_change(self):
+        leaf = r.reconcile(r.SERVER, None, self.ca, self.now)
+        template = {"spec":{"volumes":[{"secret":{"secretName":r.SERVER}}]}, "metadata":{}}
+        self.k.return_value = {"spec":{"template":template}}
+        r.rollout(leaf)
+        self.assertEqual(self.k.call_args.args[0], "patch")
+        template["metadata"]["annotations"] = {r.MARKER: leaf.fingerprint(r.hashes.SHA256()).hex()}
+        self.k.reset_mock()
+        r.rollout(leaf)
+        self.assertEqual(self.k.call_count, 1)
+        self.assertEqual(self.k.call_args.args[0], "get")
+
+
+if __name__ == "__main__":
+    unittest.main()

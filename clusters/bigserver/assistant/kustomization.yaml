@@ -6,6 +6,7 @@ resources:
   - app-service.yaml
   - api-deployment.yaml
   - api-service.yaml
+  - api-policy.yaml
   - bert-deployment.yaml
   - bert-service.yaml
   - history-deployment.yaml
