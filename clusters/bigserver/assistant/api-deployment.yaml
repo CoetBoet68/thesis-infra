@@ -15,35 +15,75 @@ spec:
       labels:
         app: thesis-api
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - name: api-tls
+          secret:
+            secretName: thesis-api-server-tls
+            defaultMode: 0440
       imagePullSecrets:
         - name: ghcr-cred
       containers:
         - name: api
           image: ghcr.io/coetboet68/thesis-api:main
           imagePullPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: api-tls
+              readOnly: true
+              mountPath: /run/assistant-api-tls
+          command: ["uvicorn", "app.main:app"]
+          args:
+            - --host
+            - "0.0.0.0"
+            - --port
+            - "8443"
+            - --no-access-log
+            - --no-proxy-headers
+            - --ssl-certfile
+            - /run/assistant-api-tls/tls.crt
+            - --ssl-keyfile
+            - /run/assistant-api-tls/tls.key
+            - --ssl-ca-certs
+            - /run/assistant-api-tls/ca.crt
+            - --ssl-cert-reqs
+            - "2"
+            - --ssl-ciphers
+            - ECDHE+AESGCM:ECDHE+CHACHA20
           ports:
-            - containerPort: 8000
-              name: http
+            - containerPort: 8443
+              name: https
           env:
-            - name: JIRA_PROJECT_KEY
-              value: "KAN"
-          envFrom:
-            - secretRef:
-                name: thesis-api-env
-            - secretRef:
-                name: thesis-api-google
+            - name: API_BASIC_USER
+              valueFrom:
+                secretKeyRef:
+                  name: thesis-api-env
+                  key: API_BASIC_USER
+            - name: API_BASIC_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: thesis-api-env
+                  key: API_BASIC_PASS
           readinessProbe:
-            httpGet:
-              path: /healthz
-              port: http
+            tcpSocket:
+              port: https
             initialDelaySeconds: 3
             periodSeconds: 10
             timeoutSeconds: 2
             failureThreshold: 6
           livenessProbe:
-            httpGet:
-              path: /healthz
-              port: http
+            tcpSocket:
+              port: https
             initialDelaySeconds: 10
             periodSeconds: 20
             timeoutSeconds: 2
