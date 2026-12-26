@@ -42,7 +42,7 @@ spec:
               value: "http://thesis-history.assistant.svc.cluster.local"
 
             - name: JIRA_PROJECT_KEY
-              value: "CPG"
+              value: "KAN"
             - name: GITHUB_OWNER
               value: "coetboet68"
             - name: GCAL_CALENDAR_ID
