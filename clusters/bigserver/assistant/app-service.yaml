@@ -13,3 +13,65 @@ spec:
     - name: http
       port: 80
       targetPort: http
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: assistant-transition
+  namespace: assistant
+data:
+  haproxy.cfg: |
+    global
+      maxconn 512
+      hard-stop-after 30s
+
+    defaults
+      mode tcp
+      timeout connect 5s
+      timeout client 15m
+      timeout server 15m
+
+    frontend temporary-origin
+      bind :8443 ssl crt /run/bridge/server.pem ssl-min-ver TLSv1.2
+      default_backend local-application
+
+    backend local-application
+      server app 127.0.0.1:8501
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: assistant-origin
+  namespace: assistant
+spec:
+  selector:
+    app: assistant-app
+  ports:
+    - name: https
+      port: 443
+      targetPort: https
+      appProtocol: https
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: assistant-origin
+  namespace: assistant
+spec:
+  podSelector:
+    matchLabels:
+      app: assistant-app
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: cloudflared
+        - podSelector:
+            matchLabels:
+              app: assistant-app
+      ports:
+        - protocol: TCP
+          port: 8501
+        - protocol: TCP
+          port: 8443

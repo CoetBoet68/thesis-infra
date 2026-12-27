@@ -53,7 +53,8 @@ class Rotation(unittest.TestCase):
                 {"secret": {"secretName": name}}]}, "metadata": {}}}}
             r.rollout(leaf, name)
             kind = "statefulset" if name == r.DATABASE else "deployment"
-            self.assertEqual(self.k.call_args.args[:3], ("patch", kind, dns.split(".")[0]))
+            target = "assistant-app" if name == r.ORIGIN else dns.split(".")[0]
+            self.assertEqual(self.k.call_args.args[:3], ("patch", kind, target))
             self.assertEqual(self.k.call_args.kwargs["ns"], ns)
 
     def test_database_trust_contains_only_public_ca(self):
