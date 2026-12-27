@@ -37,6 +37,37 @@ class Rotation(unittest.TestCase):
             self.assertEqual(self.k.call_args.args[0], "replace")
             self.assertEqual(self.k.call_args.kwargs["body"]["metadata"]["resourceVersion"], "15")
 
+    def test_pairs_are_bound_to_service_and_namespace(self):
+        for name, dns in r.SERVERS.items():
+            leaf = r.reconcile(name, None, self.ca, self.now)
+            secret = self.k.call_args.kwargs["body"]
+            ns = "postgres" if name == r.DATABASE else "assistant"
+            self.assertEqual(self.k.call_args.kwargs["ns"], ns)
+            self.assertEqual(secret["metadata"]["namespace"], ns)
+            self.assertEqual(leaf.extensions.get_extension_for_class(
+                r.x509.SubjectAlternativeName).value.get_values_for_type(r.x509.DNSName), [dns])
+            other = r.DATABASE if name != r.DATABASE else r.SERVER
+            with self.assertRaises(RuntimeError):
+                r.reconcile(other, secret, self.ca, self.now)
+            self.k.return_value = {"spec": {"template": {"spec": {"volumes": [
+                {"secret": {"secretName": name}}]}, "metadata": {}}}}
+            r.rollout(leaf, name)
+            kind = "statefulset" if name == r.DATABASE else "deployment"
+            self.assertEqual(self.k.call_args.args[:3], ("patch", kind, dns.split(".")[0]))
+            self.assertEqual(self.k.call_args.kwargs["ns"], ns)
+
+    def test_database_trust_contains_only_public_ca(self):
+        self.k.return_value = None
+        r.publish_trust(self.ca[0], "assistant")
+        obj = self.k.call_args.kwargs["body"]
+        self.assertEqual(obj["data"], {"ca.crt": self.ca[0].public_bytes(r.ser.Encoding.PEM).decode()})
+        self.k.return_value = obj
+        r.publish_trust(self.ca[0], "assistant")
+        self.assertEqual(self.k.call_args.args[0], "get")
+        obj["data"]["ca.crt"] = "foreign"
+        with self.assertRaises(RuntimeError):
+            r.publish_trust(self.ca[0], "assistant")
+
     def test_no_silent_replacement(self):
         with self.assertRaises(RuntimeError):
             r.load_ca(self.path.parent / "missing", self.now, False)

@@ -21,6 +21,12 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       volumes:
+        - name: postgres-ca
+          configMap:
+            name: internal-ca
+            items:
+              - key: ca.crt
+                path: ca.crt
         - name: api-tls
           secret:
             secretName: assistant-api-client-tls
@@ -39,6 +45,9 @@ spec:
             capabilities:
               drop: ["ALL"]
           volumeMounts:
+            - name: postgres-ca
+              readOnly: true
+              mountPath: /run/postgres-tls
             - name: api-tls
               readOnly: true
               mountPath: /run/assistant-api-tls
@@ -58,20 +67,25 @@ spec:
             failureThreshold: 5
 
           env:
+            - name: PGSSLMODE
+              value: verify-full
+            - name: PGSSLROOTCERT
+              value: /run/postgres-tls/ca.crt
+
             - name: BERT_BASE_URL
-              value: "http://thesis-bert.assistant.svc.cluster.local"
+              value: "https://thesis-bert.assistant.svc.cluster.local"
 
             - name: MAPPER_BASE_URL
-              value: "http://thesis-mapper.assistant.svc.cluster.local"
+              value: "https://thesis-mapper.assistant.svc.cluster.local"
 
             - name: API_BASE_URL
               value: "https://thesis-api.assistant.svc.cluster.local"
 
             - name: LLM_BASE_URL
-              value: "http://thesis-llm.assistant.svc.cluster.local"
+              value: "https://thesis-llm.assistant.svc.cluster.local"
 
             - name: HISTORY_BASE_URL
-              value: "http://thesis-history.assistant.svc.cluster.local"
+              value: "https://thesis-history.assistant.svc.cluster.local"
 
             - name: REQUEST_TIMEOUT_SECONDS
               value: "20"

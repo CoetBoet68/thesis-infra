@@ -1,5 +1,5 @@
 [Unit]
-Description=Renew IT Assistant provider API certificates
+Description=Renew IT Assistant internal certificates
 After=k3s.service
 Requires=k3s.service
 
