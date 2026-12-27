@@ -27,6 +27,7 @@ spec:
       labels:
         app: thesis-llm
     spec:
+      automountServiceAccountToken: false
       imagePullSecrets:
         - name: ghcr-cred
 
@@ -35,9 +36,27 @@ spec:
           image: ghcr.io/coetboet68/thesis-llm:main
           imagePullPolicy: Always
 
+          command: ["uvicorn", "app.main:app"]
+          args:
+            - --host
+            - "0.0.0.0"
+            - --port
+            - "8443"
+            - --no-access-log
+            - --no-proxy-headers
+            - --ssl-certfile
+            - /run/assistant-api-tls/tls.crt
+            - --ssl-keyfile
+            - /run/assistant-api-tls/tls.key
+            - --ssl-ca-certs
+            - /run/assistant-api-tls/ca.crt
+            - --ssl-cert-reqs
+            - "2"
+            - --ssl-ciphers
+            - ECDHE+AESGCM:ECDHE+CHACHA20
           ports:
-            - containerPort: 8000
-              name: http
+            - containerPort: 8443
+              name: https
 
           env:
             - name: MAPPER__CACHE_DIR
@@ -65,30 +84,29 @@ spec:
                   key: API_KEY
 
           volumeMounts:
+            - name: server-tls
+              readOnly: true
+              mountPath: /run/assistant-api-tls
             - name: llm-cache
               mountPath: /cache
 
           startupProbe:
-            httpGet:
-              path: /health
-              port: 8000
+            tcpSocket:
+              port: https
             failureThreshold: 60
             periodSeconds: 10
             timeoutSeconds: 5
 
           readinessProbe:
-            httpGet:
-              path: /health
-              port: http
-            initialDelaySeconds: 180
-            periodSeconds: 30
+            tcpSocket:
+              port: https
+            periodSeconds: 5
             timeoutSeconds: 10
             failureThreshold: 5
 
           livenessProbe:
-            httpGet:
-              path: /health
-              port: http
+            tcpSocket:
+              port: https
             initialDelaySeconds: 180
             periodSeconds: 30
             timeoutSeconds: 10
@@ -102,7 +120,10 @@ spec:
               memory: 8Gi
 
       volumes:
+        - name: server-tls
+          secret:
+            secretName: thesis-llm-server-tls
+            defaultMode: 0400
         - name: llm-cache
           persistentVolumeClaim:
             claimName: thesis-llm-cache
-

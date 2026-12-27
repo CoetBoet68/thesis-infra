@@ -27,6 +27,7 @@ spec:
       labels:
         app: thesis-mapper
     spec:
+      automountServiceAccountToken: false
       imagePullSecrets:
         - name: ghcr-cred
 
@@ -35,11 +36,34 @@ spec:
           image: ghcr.io/coetboet68/thesis-mapper:main
           imagePullPolicy: Always
 
+          command: ["uvicorn", "app.main:app"]
+          args:
+            - --host
+            - "0.0.0.0"
+            - --port
+            - "8443"
+            - --no-access-log
+            - --no-proxy-headers
+            - --ssl-certfile
+            - /run/assistant-api-tls/tls.crt
+            - --ssl-keyfile
+            - /run/assistant-api-tls/tls.key
+            - --ssl-ca-certs
+            - /run/assistant-api-tls/ca.crt
+            - --ssl-cert-reqs
+            - "2"
+            - --ssl-ciphers
+            - ECDHE+AESGCM:ECDHE+CHACHA20
           ports:
-            - containerPort: 8000
-              name: http
+            - containerPort: 8443
+              name: https
 
           env:
+            - name: PGSSLMODE
+              value: verify-full
+            - name: PGSSLROOTCERT
+              value: /run/postgres-tls/ca.crt
+
             - name: MAPPER_MODEL_RUN_NAME
               value: "flan-t5-base_20251207_124446"
 
@@ -53,7 +77,10 @@ spec:
             - name: DB_NAME
               value: "assistant_db"
             - name: DB_USER
-              value: "admin"
+              valueFrom:
+                secretKeyRef:
+                  name: thesis-mapper-db
+                  key: DB_USER
 
             - name: SCW_S3_ENDPOINT
               value: "https://s3.pl-waw.scw.cloud"
@@ -67,7 +94,7 @@ spec:
             - name: DB_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: thesis-mapper-env
+                  name: thesis-mapper-db
                   key: DB_PASSWORD
             - name: SCW_S3_ACCESS_KEY
               valueFrom:
@@ -86,30 +113,32 @@ spec:
                   key: API_KEY
 
           volumeMounts:
+            - name: postgres-ca
+              readOnly: true
+              mountPath: /run/postgres-tls
+            - name: server-tls
+              readOnly: true
+              mountPath: /run/assistant-api-tls
             - name: mapper-cache
               mountPath: /cache
 
           startupProbe:
-            httpGet:
-              path: /health
-              port: 8000
+            tcpSocket:
+              port: https
             failureThreshold: 60
             periodSeconds: 10
             timeoutSeconds: 5
 
           readinessProbe:
-            httpGet:
-              path: /health
-              port: http
-            initialDelaySeconds: 180
-            periodSeconds: 30
+            tcpSocket:
+              port: https
+            periodSeconds: 5
             timeoutSeconds: 10
             failureThreshold: 5
 
           livenessProbe:
-            httpGet:
-              path: /health
-              port: http
+            tcpSocket:
+              port: https
             initialDelaySeconds: 180
             periodSeconds: 30
             timeoutSeconds: 10
@@ -123,7 +152,16 @@ spec:
               memory: 2Gi
 
       volumes:
+        - name: postgres-ca
+          configMap:
+            name: internal-ca
+            items:
+              - key: ca.crt
+                path: ca.crt
+        - name: server-tls
+          secret:
+            secretName: thesis-mapper-server-tls
+            defaultMode: 0400
         - name: mapper-cache
           persistentVolumeClaim:
             claimName: thesis-mapper-cache
-

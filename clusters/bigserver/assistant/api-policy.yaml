@@ -5,8 +5,10 @@ metadata:
   namespace: assistant
 spec:
   podSelector:
-    matchLabels:
-      app: thesis-api
+    matchExpressions:
+      - key: app
+        operator: In
+        values: [thesis-api, thesis-bert, thesis-history, thesis-llm, thesis-mapper]
   policyTypes: [Ingress]
   ingress:
     - from:

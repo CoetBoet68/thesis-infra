@@ -15,6 +15,7 @@ spec:
       labels:
         app: thesis-history
     spec:
+      automountServiceAccountToken: false
       imagePullSecrets:
         - name: ghcr-cred
 
@@ -23,11 +24,34 @@ spec:
           image: ghcr.io/coetboet68/thesis-history:main
           imagePullPolicy: Always
 
+          command: ["uvicorn", "app.main:app"]
+          args:
+            - --host
+            - "0.0.0.0"
+            - --port
+            - "8443"
+            - --no-access-log
+            - --no-proxy-headers
+            - --ssl-certfile
+            - /run/assistant-api-tls/tls.crt
+            - --ssl-keyfile
+            - /run/assistant-api-tls/tls.key
+            - --ssl-ca-certs
+            - /run/assistant-api-tls/ca.crt
+            - --ssl-cert-reqs
+            - "2"
+            - --ssl-ciphers
+            - ECDHE+AESGCM:ECDHE+CHACHA20
           ports:
-            - containerPort: 8000
-              name: http
+            - containerPort: 8443
+              name: https
 
           env:
+            - name: PGSSLMODE
+              value: verify-full
+            - name: PGSSLROOTCERT
+              value: /run/postgres-tls/ca.crt
+
             - name: APP_NAME
               value: "chat-history-service"
             - name: DB_HOST
@@ -37,12 +61,15 @@ spec:
             - name: DB_NAME
               value: "assistant_db"
             - name: DB_USER
-              value: "admin"
+              valueFrom:
+                secretKeyRef:
+                  name: thesis-history-db
+                  key: DB_USER
 
             - name: DB_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: thesis-history-env
+                  name: thesis-history-db
                   key: DB_PASSWORD
             - name: BASIC_AUTH_USER
               valueFrom:
@@ -55,18 +82,24 @@ spec:
                   name: thesis-history-env
                   key: API_BASIC_PASSWORD
 
+          volumeMounts:
+            - name: postgres-ca
+              readOnly: true
+              mountPath: /run/postgres-tls
+            - name: server-tls
+              readOnly: true
+              mountPath: /run/assistant-api-tls
+
           readinessProbe:
-              httpGet:
-                path: /healthz
-                port: http
-              initialDelaySeconds: 3
-              periodSeconds: 10
-              timeoutSeconds: 2
-              failureThreshold: 6
+            tcpSocket:
+              port: https
+            initialDelaySeconds: 3
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 6
           livenessProbe:
-            httpGet:
-              path: /healthz
-              port: http
+            tcpSocket:
+              port: https
             initialDelaySeconds: 10
             periodSeconds: 20
             timeoutSeconds: 2
@@ -77,3 +110,15 @@ spec:
               memory: 128Mi
             limits:
               memory: 512Mi
+
+      volumes:
+        - name: postgres-ca
+          configMap:
+            name: internal-ca
+            items:
+              - key: ca.crt
+                path: ca.crt
+        - name: server-tls
+          secret:
+            secretName: thesis-history-server-tls
+            defaultMode: 0400

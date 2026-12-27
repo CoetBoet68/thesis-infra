@@ -14,7 +14,7 @@ data:
           "Port": 5432,
           "MaintenanceDB": "assistant_db",
           "Username": "admin",
-          "SSLMode": "prefer"
+          "SSLMode": "verify-full"
         }
       }
     }
@@ -32,21 +32,30 @@ spec:
     metadata:
       labels: { app: pgadmin }
     spec:
+      automountServiceAccountToken: false
       containers:
         - name: pgadmin
           image: dpage/pgadmin4:8.11
           ports:
             - containerPort: 80
+          env:
+            - name: PGSSLROOTCERT
+              value: /run/postgres-tls/ca.crt
+            - name: PGSSLMODE
+              value: verify-full
           envFrom:
             - secretRef:
                 name: pgadmin-secret
           volumeMounts:
+            - { name: trust, mountPath: /run/postgres-tls, readOnly: true }
             - name: servers
               mountPath: /pgadmin4/servers.json
               subPath: servers.json
             - name: pgadmin-data
               mountPath: /var/lib/pgadmin
       volumes:
+        - name: trust
+          configMap: { name: internal-ca }
         - name: servers
           configMap: { name: pgadmin-servers }
         - name: pgadmin-data

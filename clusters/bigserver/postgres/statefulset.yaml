@@ -14,9 +14,49 @@ spec:
       labels: 
         app: postgres
     spec:
+      automountServiceAccountToken: false
+      initContainers:
+        - name: prepare-tls
+          image: postgres:16
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              install -o postgres -g postgres -m 0600 /issued/tls.key /certs/tls.key
+              install -o postgres -g postgres -m 0644 /issued/tls.crt /certs/tls.crt
+          volumeMounts:
+            - { name: issued, mountPath: /issued, readOnly: true }
+            - { name: certs, mountPath: /certs }
+      volumes:
+        - name: issued
+          secret:
+            secretName: postgres-server-tls
+            defaultMode: 0400
+        - name: certs
+          emptyDir:
+            medium: Memory
+        - name: policy
+          configMap:
+            name: postgres-network-auth
       containers:
         - name: postgres
           image: postgres:16
+          args:
+            - postgres
+            - -c
+            - ssl=on
+            - -c
+            - ssl_min_protocol_version=TLSv1.2
+            - -c
+            - ssl_cert_file=/etc/postgres-tls/tls.crt
+            - -c
+            - ssl_key_file=/etc/postgres-tls/tls.key
+            - -c
+            - hba_file=/etc/postgres-config/pg_hba.conf
+          readinessProbe:
+            exec:
+              command: ["/bin/sh", "-ec", 'pg_isready -q -U "$POSTGRES_USER" -d "$POSTGRES_DB"']
+            periodSeconds: 5
+            timeoutSeconds: 4
           ports:
             - containerPort: 5432
               name: pg
@@ -24,6 +64,8 @@ spec:
             - secretRef:
                 name: postgres-secret
           volumeMounts:
+            - { name: certs, mountPath: /etc/postgres-tls, readOnly: true }
+            - { name: policy, mountPath: /etc/postgres-config, readOnly: true }
             - name: pgdata
               mountPath: /var/lib/postgresql/data
           resources:
