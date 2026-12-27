@@ -9,6 +9,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import time
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization as ser
@@ -166,6 +167,31 @@ def rollout(server, name=SERVER):
         print("Requested server reload", target)
 
 
+def wait_database():
+    # A previous invocation may have patched the StatefulSet and then stopped.
+    for _ in range(60):
+        obj = kubectl("get", "statefulset", "postgres", "-o", "json",
+                      "--ignore-not-found", ns="postgres")
+        if not obj:
+            return  # First bootstrap before the database is installed.
+        status = obj.get("status", {})
+        if (status.get("observedGeneration") == obj["metadata"]["generation"]
+                and status.get("updateRevision")
+                and status.get("currentRevision") == status["updateRevision"]
+                and status.get("readyReplicas") == obj["spec"]["replicas"]):
+            return
+        time.sleep(2)
+    raise RuntimeError("Database not ready after renewal, deferring application restarts")
+
+
+def reload_services(certs):
+    rollout(certs[DATABASE], DATABASE)
+    wait_database()
+    for name in SERVERS:
+        if name != DATABASE:
+            rollout(certs[name], name)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--bootstrap", action="store_true")
@@ -185,8 +211,7 @@ def main():
     certs = {n: reconcile(n, old, ca, now) for n, old in existing.items()}
     for n, cert in certs.items():
         print(n, "expires", expires(cert).isoformat())
-    for name in SERVERS:
-        rollout(certs[name], name)
+    reload_services(certs)
 
 
 if __name__ == "__main__":

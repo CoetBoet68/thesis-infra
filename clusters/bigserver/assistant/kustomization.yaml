@@ -15,5 +15,4 @@ resources:
   - llm-service.yaml
   - mapper-deployment.yaml
   - mapper-service.yaml
-  - ingress.yaml
   - cloudflared.yaml
