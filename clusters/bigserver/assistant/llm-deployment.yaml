@@ -67,6 +67,8 @@ spec:
 
             - name: LLM_DIALOGUE_ADAPTER
               value: "217c02c1fe115e1ccb945a1f5a6f03f77a41b1019af34d196015cc5ab7c73e5c"
+            - name: LLM_NOTES_ADAPTER
+              value: "6ebf465c8e01d19e16216bc4d2422988b87c99760a10094bab508128aef1b8af"
             - name: LLM_UPSTREAM_PROVIDER
               value: "hf"
             - name: LLM_HF_REPO_ID
