@@ -65,6 +65,8 @@ spec:
             - name: MODEL_CACHE_DIR
               value: "/cache"
 
+            - name: LLM_DIALOGUE_ADAPTER
+              value: "217c02c1fe115e1ccb945a1f5a6f03f77a41b1019af34d196015cc5ab7c73e5c"
             - name: LLM_UPSTREAM_PROVIDER
               value: "hf"
             - name: LLM_HF_REPO_ID
