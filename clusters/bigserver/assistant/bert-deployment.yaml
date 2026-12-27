@@ -65,7 +65,7 @@ spec:
               value: /run/postgres-tls/ca.crt
 
             - name: BERT_MODEL_RUN_NAME
-              value: "medium_kan43_20261227_112943"
+              value: "medium_kan52_20261227_1305"
 
             - name: MODEL_CACHE_DIR
               value: "/cache"
