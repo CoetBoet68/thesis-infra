@@ -1,3 +1,27 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: assistant-bridge
+  namespace: assistant
+data:
+  haproxy.cfg: |
+    global
+      maxconn 512
+      hard-stop-after 30s
+
+    defaults
+      mode tcp
+      timeout connect 5s
+      timeout client 15m
+      timeout server 15m
+
+    frontend tunnel
+      bind 127.0.0.1:80
+      default_backend workspace
+
+    backend workspace
+      server origin assistant-origin.assistant.svc.cluster.local:443 ssl verify required ca-file /run/ca/ca.crt verifyhost assistant-origin.assistant.svc.cluster.local sni str(assistant-origin.assistant.svc.cluster.local)
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -5,6 +29,11 @@ metadata:
   namespace: assistant
 spec:
   replicas: 1
+  minReadySeconds: 15
+  strategy:
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
   selector:
     matchLabels:
       app: cloudflared
@@ -13,6 +42,61 @@ spec:
       labels:
         app: cloudflared
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        sysctls:
+          - name: net.ipv4.ip_unprivileged_port_start
+            value: "80"
+      hostAliases:
+        - ip: "127.0.0.1"
+          hostnames: ["assistant-app.assistant.svc.cluster.local"]
+      volumes:
+        - name: bridge
+          configMap:
+            name: assistant-bridge
+        - name: origin-ca
+          configMap:
+            name: internal-ca
+            items:
+              - key: ca.crt
+                path: ca.crt
+      initContainers:
+        - name: origin-bridge
+          restartPolicy: Always
+          image: haproxy:3.2-alpine@sha256:b0277d2d1dd31051fc74fe5f81b3ed1c9df10046b43a5ec3cf7eb3ce1e7a7d62
+          command: ["haproxy", "-db", "-f", "/run/config/haproxy.cfg"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { cpu: 250m, memory: 64Mi }
+          volumeMounts:
+            - name: bridge
+              mountPath: /run/config
+              readOnly: true
+            - name: origin-ca
+              mountPath: /run/ca
+              readOnly: true
+          startupProbe:
+            exec:
+              command: ["/bin/sh", "-ec", 'test "$(wget -qO- -T 3 http://127.0.0.1/_stcore/health)" = ok']
+            periodSeconds: 5
+            timeoutSeconds: 4
+            failureThreshold: 60
+          readinessProbe:
+            exec:
+              command: ["/bin/sh", "-ec", 'test "$(wget -qO- -T 3 http://127.0.0.1/_stcore/health)" = ok']
+            periodSeconds: 10
+            timeoutSeconds: 4
+            failureThreshold: 3
       containers:
         - name: cloudflared
           image: cloudflare/cloudflared:latest
