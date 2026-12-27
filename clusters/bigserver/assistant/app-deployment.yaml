@@ -21,13 +21,6 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       volumes:
-        - name: temporary-config
-          configMap:
-            name: assistant-transition
-        - name: temporary-cert
-          emptyDir:
-            medium: Memory
-            sizeLimit: 1Mi
         - name: origin-tls
           secret:
             secretName: assistant-app-server-tls
@@ -60,7 +53,23 @@ spec:
             runAsGroup: 10001
             capabilities:
               drop: ["ALL"]
+          command: ["uvicorn", "main:app"]
+          args:
+            - --app-dir
+            - app
+            - --host
+            - 0.0.0.0
+            - --port
+            - "8501"
+            - --no-access-log
+            - --ssl-certfile
+            - /run/origin/tls.crt
+            - --ssl-keyfile
+            - /run/origin/tls.key
           volumeMounts:
+            - name: origin-tls
+              readOnly: true
+              mountPath: /run/origin
             - name: postgres-ca
               readOnly: true
               mountPath: /run/postgres-tls
@@ -69,14 +78,15 @@ spec:
               mountPath: /run/assistant-api-tls
           ports:
             - containerPort: 8501
-              name: http
+              name: https
           envFrom:
             - secretRef:
                 name: workspace-auth
           readinessProbe:
             httpGet:
+              scheme: HTTPS
               path: /_stcore/health
-              port: http
+              port: https
             initialDelaySeconds: 2
             periodSeconds: 5
             timeoutSeconds: 3
@@ -154,41 +164,3 @@ spec:
               memory: 128Mi
             limits:
               memory: 512Mi
-        - name: temporary-origin
-          image: haproxy:3.2-alpine@sha256:b0277d2d1dd31051fc74fe5f81b3ed1c9df10046b43a5ec3cf7eb3ce1e7a7d62
-          command:
-            - /bin/sh
-            - -ec
-            - |
-              umask 077
-              cat /run/origin/tls.crt /run/origin/tls.key > /run/bridge/server.pem
-              exec haproxy -db -f /run/config/haproxy.cfg
-          securityContext:
-            allowPrivilegeEscalation: false
-            runAsNonRoot: true
-            runAsUser: 10001
-            runAsGroup: 10001
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop: ["ALL"]
-            seccompProfile:
-              type: RuntimeDefault
-          resources:
-            requests: { cpu: 10m, memory: 16Mi }
-            limits: { cpu: 250m, memory: 64Mi }
-          ports:
-            - containerPort: 8443
-              name: https
-          readinessProbe:
-            tcpSocket:
-              port: https
-            periodSeconds: 5
-          volumeMounts:
-            - name: origin-tls
-              mountPath: /run/origin
-              readOnly: true
-            - name: temporary-config
-              mountPath: /run/config
-              readOnly: true
-            - name: temporary-cert
-              mountPath: /run/bridge
