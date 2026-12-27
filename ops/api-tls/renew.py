@@ -16,7 +16,6 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import ExtendedKeyUsageOID as Usage, NameOID
 
 HOME = Path("/var/lib/thesis-api-tls")
-DNS = "thesis-api.assistant.svc.cluster.local"
 SERVER = "thesis-api-server-tls"
 CLIENT = "assistant-api-client-tls"
 MANAGED = "thesis-api-tls"
@@ -24,9 +23,11 @@ MARKER = "thesis.local/server-certificate"
 DAY = dt.timedelta(days=1)
 
 
+ORIGIN = "assistant-app-server-tls"
 DATABASE = "postgres-server-tls"
 SERVERS = {f"thesis-{svc}-server-tls": f"thesis-{svc}.assistant.svc.cluster.local"
            for svc in ("api", "history", "bert", "mapper", "llm")}
+SERVERS[ORIGIN] = "assistant-origin.assistant.svc.cluster.local"
 SERVERS[DATABASE] = "postgres.postgres.svc.cluster.local"
 
 
@@ -150,7 +151,7 @@ def rollout(server, name=SERVER):
     # A pending reload survives a failed patch and is retried on the next run.
     ns = namespace(name)
     kind = "statefulset" if name == DATABASE else "deployment"
-    target = SERVERS[name].split(".")[0]
+    target = "assistant-app" if name == ORIGIN else SERVERS[name].split(".")[0]
     obj = kubectl("get", kind, target, "-o", "json", "--ignore-not-found", ns=ns)
     if not obj:
         return
