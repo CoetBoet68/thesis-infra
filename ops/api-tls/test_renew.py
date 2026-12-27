@@ -69,6 +69,28 @@ class Rotation(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             r.publish_trust(self.ca[0], "assistant")
 
+    @patch.object(r.time, "sleep")
+    def test_database_ready_before_clients(self, sleep):
+        def state(gen, revision, count):
+            return {"metadata": {"generation": 2}, "spec": {"replicas": 1},
+                    "status": {"observedGeneration": gen, "readyReplicas": count,
+                               "currentRevision": revision, "updateRevision": "new"}}
+        self.k.side_effect = [state(1, "new", 1), state(2, "old", 1),
+                              state(2, "new", 0), state(2, "new", 1)]
+        with patch.object(r, "rollout") as reload:
+            r.reload_services({k: None for k in r.SERVERS})
+        self.assertEqual(reload.call_args_list[0].args[1], r.DATABASE)
+        self.assertEqual(reload.call_count, len(r.SERVERS))
+        self.assertEqual(sleep.call_count, 3)
+
+    @patch.object(r.time, "sleep")
+    def test_database_timeout_skips_client_restarts(self, sleep):
+        self.k.return_value = {"metadata": {"generation": 2}, "status": {}}
+        with patch.object(r, "rollout") as reload:
+            with self.assertRaises(RuntimeError):
+                r.reload_services({k: None for k in r.SERVERS})
+            reload.assert_called_once_with(None, r.DATABASE)
+
     def test_no_silent_replacement(self):
         with self.assertRaises(RuntimeError):
             r.load_ca(self.path.parent / "missing", self.now, False)
