@@ -1,0 +1,41 @@
+{
+    auto_https off
+    admin off
+    servers {
+        protocols h1 h2
+    }
+}
+
+(secure) {
+    tls /pki/tls.crt /pki/tls.key {
+        client_auth {
+            mode require_and_verify
+            trust_pool file /pki/ca.crt
+        }
+    }
+}
+
+https://thesis-api.assistant.svc.cluster.local {
+    import secure
+    reverse_proxy api:8000
+}
+
+https://thesis-history.assistant.svc.cluster.local {
+    import secure
+    reverse_proxy history:8000
+}
+
+https://thesis-bert.assistant.svc.cluster.local {
+    import secure
+    reverse_proxy bert:8000
+}
+
+https://thesis-mapper.assistant.svc.cluster.local {
+    import secure
+    reverse_proxy mappers:8000
+}
+
+https://thesis-llm.assistant.svc.cluster.local {
+    import secure
+    reverse_proxy llm:8000
+}

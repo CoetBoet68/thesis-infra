@@ -1,0 +1,92 @@
+x-runtime: &runtime
+  environment: &model
+    HF_HUB_OFFLINE: "1"
+    TRANSFORMERS_OFFLINE: "1"
+    OMP_NUM_THREADS: "2"
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  db:
+    image: postgres:16-alpine
+    env_file: .state/postgres.env
+    volumes:
+      - reviewdb:/var/lib/postgresql/data
+      - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "review"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  history:
+    <<: *runtime
+    image: thesis-review-history:v2
+    env_file: [.state/db.env, .state/history.env]
+  api:
+    image: thesis-review-api:v2
+    env_file: .state/api.env
+  bert:
+    <<: *runtime
+    image: thesis-review-bert:v2
+    env_file: [.state/db.env, .state/bert.env]
+    environment:
+      <<: *model
+      BERT_MODEL_PATH: /models/bert
+    volumes:
+      - ./.state/models/bert:/models/bert:ro
+  mappers:
+    <<: *runtime
+    image: thesis-review-mappers:v2
+    env_file: [.state/db.env, .state/mappers.env]
+    environment:
+      <<: *model
+      MAPPER_MODEL_PATH: /models/mapper
+    volumes:
+      - ./.state/models/mapper:/models/mapper:ro
+      - ./.state/models/meeting:/models/meeting:ro
+  llm:
+    image: thesis-review-llm:v2
+    env_file: .state/llm.env
+    environment:
+      <<: *model
+      MODEL_CACHE_DIR: /models
+      LLM_HF_REPO_ID: Qwen/Qwen2.5-1.5B-Instruct-GGUF
+      LLM_HF_FILENAME: qwen2.5-1.5b-instruct-q4_0.gguf
+      LLM_CONTEXT_LENGTH: "2048"
+    volumes:
+      - ./.state/models/hf:/models/hf:ro
+  tls:
+    image: caddy:2-alpine
+    volumes:
+      - ./.state/server:/pki:ro
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    networks:
+      default:
+        aliases:
+          - thesis-api.assistant.svc.cluster.local
+          - thesis-history.assistant.svc.cluster.local
+          - thesis-bert.assistant.svc.cluster.local
+          - thesis-mapper.assistant.svc.cluster.local
+          - thesis-llm.assistant.svc.cluster.local
+  fe:
+    <<: *runtime
+    image: thesis-review-fe:v2
+    user: "${REVIEW_UID}:${REVIEW_GID}"
+    environment:
+      REQUEST_TIMEOUT_SECONDS: "180"
+    env_file:
+      - path: .state/fe.env
+        format: raw
+    volumes:
+      - ./.state/client:/run/assistant-api-tls:ro
+    networks: [default, loopback]
+    ports:
+      - "127.0.0.1:8501:8501"
+
+volumes:
+  reviewdb:
+networks:
+  loopback: {}
+  default:
+    internal: true
