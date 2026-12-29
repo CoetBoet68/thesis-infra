@@ -1,5 +1,7 @@
 # IT Assistant infrastructure
 
+[Start all six services locally and repeat the model tests](local/README.md)
+
 Flux reconciles [the cluster](clusters/bigserver) from main. The workspace calls the provider API at `https://thesis-api.assistant.svc.cluster.local` on port 443. The API requires a trusted client certificate and service authentication. Its only provider routes use credentials and a target supplied for the current user. The deployment reads just the two service authentication keys from `thesis-api-env`.
 
 ## Mutual TLS
