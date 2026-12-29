@@ -93,3 +93,29 @@ In `thesis-mappers/fresh/results/mapping.csv`, select the 900 rows with conditio
 Compare the four models in `thesis-llm/fresh/run/summary.json`. On the 300 questions, 261 answers passed the record check using Qwen2.5 and 286 using its adapter. Each model also processes 60 controls. Check the separate challenge in `fresh/run/safety.json` before drawing conclusions about the adapter.
 
 Each model repository writes `fresh/differences.json`. Inspect any differences against the recorded predictions. Hardware and library versions can affect output. For a second run, change every instance of `fresh`, including the mapper input path, to a new directory name.
+
+### Repeating the separate Qwen challenge on the CPU
+
+The main comparison used Metal on macOS. The follow-up used four CPU threads. The default macOS command above also runs the follow-up on Metal. Its counts can differ even when all 1,440 replies from the main comparison match. The file `differences.json` covers the main comparison and its 60 controls per model. Compare the follow-up separately.
+
+Run this block from the parent directory after the Qwen test. It reuses the downloaded weights, keeps the two runs apart and compares the new summary with the original. Use a new directory name in place of `challenge-cpu` when repeating the check.
+
+```sh
+(
+  set -e
+  cd thesis-llm
+  export ANSWER_WORK="$PWD/challenge-cpu"
+  mkdir "$ANSWER_WORK"
+  ln -s "$PWD/fresh/run/weights" "$ANSWER_WORK/weights"
+  ln -s "$PWD/fresh/run/workspace.gguf" "$ANSWER_WORK/workspace.gguf"
+  for m in released adapted
+  do
+    .venv/bin/python -B evaluation/answers/challenge.py "$m" --layers 0
+  done
+  .venv/bin/python -B evaluation/answers/audit_safety.py \
+    --source "$ANSWER_WORK" > "$ANSWER_WORK/safety.json"
+  diff -u evaluation/answers/challenge/summary.json "$ANSWER_WORK/safety.json"
+)
+```
+
+The two tests measure different outcomes. On the 96 questions about supplied records, the original model passed 81 and the adapter passed 92. On the 160 other checks the original passed 155 and the adapter passed 123. A matching summary produces no output from `diff`.
